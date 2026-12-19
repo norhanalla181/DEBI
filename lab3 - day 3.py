@@ -41,7 +41,10 @@ from sklearn.preprocessing import StandardScaler
 from sklearn.svm import SVC
 from sklearn.tree import DecisionTreeClassifier
 from sklearn.base import clone
-
+import matplotlib.pyplot as plt
+import seaborn as sns
+from sklearn.model_selection import cross_val_predict
+from sklearn.metrics import confusion_matrix
 
 # Given: you do not need to change these two
 
@@ -113,7 +116,32 @@ def compare_models(X: np.ndarray, y: np.ndarray, models: dict, k: int = 5, seed:
 
     #raise NotImplementedError
 # COMMIT HERE when its test passes:   git add . && git commit -m "04a: compare_models passes its test"
-#
+
+def evaluate_model(X, y, model, name, k=5, seed=0):
+    print(f"\n{'='*40}")
+    print(f"Model: {name}")
+    print(f"{'='*40}")
+
+    pipeline = build_pipeline(clone(model))
+    cv = cv_folds(k, seed)
+    # Cross validation scores
+    scores = cross_val_score(
+        pipeline,X,y,cv=cv,scoring="accuracy")
+
+    print(f"Accuracy: {scores.mean():.4f}")
+    print(f"Standard Deviation: {scores.std():.4f}")
+
+    # Predictions
+    y_pred = cross_val_predict(
+        pipeline, X, y,cv=cv )
+    # Confusion Matrix
+    cm = confusion_matrix(y, y_pred)
+
+    print("\nConfusion Matrix:")
+    print(cm)
+
+    plt.show()
+
 
 def results_table(results: dict) -> str:
     """Turn the output of compare_models into a text table, best mean first.
@@ -128,7 +156,6 @@ def results_table(results: dict) -> str:
         key=lambda item: item[1][0],
         reverse=True
     )
-
     for name, (mean, std) in sorted_results:
         lines.append(f"{name:<8}{mean:>7.3f}{std:>7.3f}")
 
@@ -275,11 +302,13 @@ if __name__ == "__main__":
     models = make_models()
     print(models)
 
-    print("\n2. Compare Models:")
-    results = compare_models(X, y, models)
-    print(results)
+    print("\n2. Model Evaluation:")
+
+    for name, model in models.items():
+        evaluate_model(X, y, model, name)
 
     print("\n3. Results Table:")
+    results = compare_models(X, y, models)
     print(results_table(results))
 
     print("\n4. Scaling Effect:")
